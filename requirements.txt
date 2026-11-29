@@ -13,3 +13,10 @@ shap
 streamlit
 jupyter
 ipykernel
+pytest
+setuptools 
+wheel
+pydantic
+fastapi
+uvicorn
+httpx
