@@ -1,0 +1,5 @@
+query,execution_ms_before,execution_ms_after,execution_ms_change_pct,shared_blocks_before,shared_blocks_after,shared_blocks_change_pct
+transaction_count,11.873,10.556,-11.09239450854881,162.0,164.0,1.2345679012345678
+transaction_page,4.818,0.071,-98.5263594852636,468.0,8.0,-98.2905982905983
+high_risk_count,46.281,0.664,-98.56528597048465,10360.0,166.0,-98.3976833976834
+high_risk_page,6.366,0.07,-98.9004084197298,2380.0,21.0,-99.11764705882354

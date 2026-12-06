@@ -1,8 +1,10 @@
+"""HTTP boundary for the frozen model; requests contain engineered features only."""
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 import json
+import hashlib
 import logging
 import os
 from pathlib import Path
@@ -107,13 +109,19 @@ class ModelService:
     model_name: str
     # Conservative serialization of shared inference objects; benchmark before changing.
     lock: Lock = field(default_factory=Lock)
+    model_version: str = "test-or-unversioned"
 
 
 def load_service(root: Path) -> ModelService:
     paths = ProjectPaths(root)
     predictor = FraudPredictor.load(paths.model, paths.policy)
     policy = json.loads(paths.policy.read_text())
-    return ModelService(predictor, FraudExplainer(predictor), str(policy["model_name"]))
+    digest = hashlib.sha256()
+    for path in (paths.model, paths.policy):
+        with path.open("rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                digest.update(chunk)
+    return ModelService(predictor, FraudExplainer(predictor), str(policy["model_name"]), model_version=digest.hexdigest())
 
 
 def to_frame(transactions: list[TransactionFeatures]) -> pd.DataFrame:
@@ -124,7 +132,7 @@ def to_frame(transactions: list[TransactionFeatures]) -> pd.DataFrame:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-def create_app(root: Path | None = None, *, loader: Callable[[Path], ModelService] = load_service) -> FastAPI:
+def create_app(root: Path | None = None, *, loader: Callable[[Path], ModelService] = load_service, raw_repository=None, investigation_repository=None, monitoring_repository=None, dashboard_repository=None) -> FastAPI:
     root = Path(root or os.environ.get("FRAUD_PROJECT_ROOT", Path.cwd())).resolve()
 
     @asynccontextmanager
@@ -141,8 +149,26 @@ def create_app(root: Path | None = None, *, loader: Callable[[Path], ModelServic
         finally:
             app.state.service = None
 
-    app = FastAPI(title="PaySim Fraud Risk API", version="0.2.0", lifespan=lifespan,
-                  description="Frozen calibrated fraud model. Requires trusted, precomputed engineered features; not a real banking service.")
+    app = FastAPI(title="PaySim Fraud Risk API", version="0.8.0", lifespan=lifespan,
+                  description="Frozen calibrated fraud model. Accepts engineered features or raw chronological transactions with PostgreSQL; not a real banking service.")
+
+    from .postgres import PostgresRepository
+    from .raw_api import router
+    dsn = os.environ.get("FRAUD_DATABASE_URL")
+    app.state.raw_repository = raw_repository if raw_repository is not None else (PostgresRepository(dsn) if dsn else None)
+    app.include_router(router)
+    from .investigations import InvestigationRepository
+    from .investigation_api import router as investigation_router
+    app.state.investigation_repository = investigation_repository if investigation_repository is not None else (InvestigationRepository(dsn) if dsn else None)
+    app.include_router(investigation_router)
+    from .monitoring import MonitoringRepository
+    from .monitoring_api import router as monitoring_router
+    app.state.monitoring_repository = monitoring_repository if monitoring_repository is not None else (MonitoringRepository(dsn) if dsn else None)
+    app.include_router(monitoring_router)
+    from .dashboard_api import DashboardRepository, router as dashboard_router
+    app.state.project_root = root
+    app.state.dashboard_repository = dashboard_repository if dashboard_repository is not None else (DashboardRepository(dsn) if dsn else None)
+    app.include_router(dashboard_router)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
@@ -165,7 +191,7 @@ def create_app(root: Path | None = None, *, loader: Callable[[Path], ModelServic
     async def validation_error(request: Request, exc: RequestValidationError):
         # Do not echo financial payload values or unexpected input field names.
         return JSONResponse(status_code=422, content={"detail": [
-            {"loc": [str(part) if isinstance(part, int) or part in {"body", "transaction", "transactions", "top_n", *FEATURE_COLUMNS} else "field" for part in e["loc"]],
+            {"loc": [str(part) if isinstance(part, int) or part in {"body", "transaction", "transactions", "top_n", "stream_id", "transaction_id", "step", "nameDest", *FEATURE_COLUMNS} else "field" for part in e["loc"]],
              "type": e["type"], "msg": "Invalid or missing input"}
             for e in exc.errors()]})
 

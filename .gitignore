@@ -1,92 +1,161 @@
-# =========================
+# ==========================================
 # Python
-# =========================
+# ==========================================
 __pycache__/
 *.py[cod]
+*$py.class
+*.so
 *.egg-info/
+.eggs/
 build/
 dist/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
+*.egg
 
-# =========================
-# Virtual Environments
-# =========================
+# ==========================================
+# Virtual environments
+# ==========================================
 .venv/
+.venv-dashboard/
 venv/
 env/
+ENV/
+.python-version
 
-# =========================
-# Jupyter Notebooks
-# =========================
+# ==========================================
+# Jupyter notebooks
+# ==========================================
 .ipynb_checkpoints/
+.jupyter/
+profile_default/
+ipython_config.py
 
-# =========================
-# Raw and Processed Data
-# =========================
-data/raw/*
-!data/raw/.gitkeep
+# ==========================================
+# Testing and coverage
+# ==========================================
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.hypothesis/
 
-data/processed/*
-!data/processed/.gitkeep
-!data/processed/feature_metadata.json
+# ==========================================
+# Linting and type checking
+# ==========================================
+.mypy_cache/
+.ruff_cache/
+.pyright/
+.dmypy.json
 
-# =========================
-# Trained Model Artifacts
-# =========================
-models/*.joblib
-models/*.pkl
-models/*.pickle
-models/*.onnx
-
-# =========================
-# Temporary Files
-# =========================
-*.tmp
-*.temp
-*.log
-
-# =========================
-# Experiment Tracking
-# =========================
-mlruns/
-mlartifacts/
-wandb/
-optuna.db
-
-# =========================
-# Databases
-# =========================
-*.db
-*.sqlite
-*.sqlite3
-*.duckdb
-*.duckdb.wal
-
-# =========================
-# Environment Variables
-# =========================
+# ==========================================
+# Environment variables and secrets
+# ==========================================
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+.streamlit/secrets.toml
+credentials.json
+secrets.json
 
-# =========================
-# IDE Configuration
-# =========================
+# ==========================================
+# Raw and processed datasets
+# ==========================================
+data/raw/*
+data/processed/*
+data/interim/*
+data/external/*
+
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/interim/.gitkeep
+!data/external/.gitkeep
+# Preserve feature engineering metadata
+!data/processed/feature_metadata.json
+
+# ==========================================
+# Trained model artifacts
+# ==========================================
+models/**/*.joblib
+models/**/*.pkl
+models/**/*.pickle
+models/**/*.pt
+models/**/*.pth
+models/**/*.onnx
+models/**/*.h5
+models/candidates/
+models/checkpoints/
+
+# ==========================================
+# MLflow
+# ==========================================
+mlruns/
+mlartifacts/
+mlflow.db
+mlflow.db-wal
+mlflow.db-shm
+mlflow.db-journal
+
+# ==========================================
+# PostgreSQL and local databases
+# ==========================================
+postgres_data/
+pgdata/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.dump
+
+# ==========================================
+# Logs and temporary files
+# ==========================================
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+tmp/
+temp/
+
+# ==========================================
+# Profiling artifacts
+# ==========================================
+*.prof
+*.pstats
+.profiler/
+profiles/
+
+# ==========================================
+# Docker
+# ==========================================
+docker-compose.override.yml
+
+# ==========================================
+# IDE and editor files
+# ==========================================
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
 
-# =========================
-# Operating System Files
-# =========================
+# ==========================================
+# Operating system
+# ==========================================
 .DS_Store
 Thumbs.db
-desktop.ini
+Desktop.ini
 
-# =========================
-# Docker
-# =========================
-docker-compose.override.yml
+# ==========================================
+# Archives
+# ==========================================
+*.zip
+*.tar
+*.tar.gz
+*.7z

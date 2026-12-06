@@ -1,0 +1,38 @@
+[
+  {
+    "query": "transaction_count",
+    "execution_ms_before": 11.873,
+    "execution_ms_after": 10.556,
+    "execution_ms_change_pct": -11.09239450854881,
+    "shared_blocks_before": 162.0,
+    "shared_blocks_after": 164.0,
+    "shared_blocks_change_pct": 1.2345679012345678
+  },
+  {
+    "query": "transaction_page",
+    "execution_ms_before": 4.818,
+    "execution_ms_after": 0.071,
+    "execution_ms_change_pct": -98.5263594852636,
+    "shared_blocks_before": 468.0,
+    "shared_blocks_after": 8.0,
+    "shared_blocks_change_pct": -98.2905982905983
+  },
+  {
+    "query": "high_risk_count",
+    "execution_ms_before": 46.281,
+    "execution_ms_after": 0.664,
+    "execution_ms_change_pct": -98.56528597048465,
+    "shared_blocks_before": 10360.0,
+    "shared_blocks_after": 166.0,
+    "shared_blocks_change_pct": -98.3976833976834
+  },
+  {
+    "query": "high_risk_page",
+    "execution_ms_before": 6.366,
+    "execution_ms_after": 0.07,
+    "execution_ms_change_pct": -98.9004084197298,
+    "shared_blocks_before": 2380.0,
+    "shared_blocks_after": 21.0,
+    "shared_blocks_change_pct": -99.11764705882354
+  }
+]
