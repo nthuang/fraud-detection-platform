@@ -159,3 +159,5 @@ Desktop.ini
 *.tar
 *.tar.gz
 *.7z
+
+backups/

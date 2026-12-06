@@ -1,0 +1,14 @@
+# Container runtime and test dependencies; research-only packages stay on host.
+numpy
+pandas
+scipy
+scikit-learn
+xgboost
+joblib
+pyarrow
+fastapi>=0.115,<1
+pydantic>=2.7,<3
+uvicorn>=0.30,<1
+httpx>=0.27,<1
+psycopg[binary]>=3.2,<4
+pytest

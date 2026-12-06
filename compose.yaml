@@ -1,0 +1,121 @@
+name: fraud-detection
+
+x-backend: &backend
+  image: fraud-detection-api:local
+  build:
+    context: .
+    target: backend
+  environment:
+    FRAUD_DATABASE_URL: "postgresql://fraud:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/fraud"
+    FRAUD_PROJECT_ROOT: /app
+  init: true
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fraud
+      POSTGRES_DB: fraud
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fraud", "-d", "fraud"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    stop_grace_period: 60s
+
+  migrate:
+    <<: *backend
+    image: fraud-detection-migrate:local
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "scripts/init_database.py"]
+    restart: "no"
+
+  api:
+    <<: *backend
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    command: ["python", "-m", "uvicorn", "fraud_detection.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "${API_WORKERS:-1}", "--no-access-log"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - type: bind
+        source: ./models
+        target: /app/models
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data
+        target: /app/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./reports
+        target: /app/reports
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; [u.urlopen('http://127.0.0.1:8000'+p,timeout=3).close() for p in ('/ready','/database/ready')]"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 30s
+
+  dashboard:
+    image: fraud-detection-dashboard:local
+    build:
+      context: .
+      target: dashboard
+    init: true
+    environment:
+      FRAUD_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8501:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  mlflow:
+    profiles: [tracking]
+    image: fraud-detection-mlflow:local
+    build:
+      context: .
+      target: tracking
+    init: true
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - tracking-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:5000/health',timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+volumes:
+  # External so Compose does not own or delete the existing replay volume.
+  postgres-data:
+    external: true
+    name: "${FRAUD_PG_VOLUME:-fraud_pgdata}"
+  tracking-data:
