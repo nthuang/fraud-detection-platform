@@ -184,10 +184,16 @@ def models():
         table([{'run_id':c['run_id'],'status':c['status'],'promotion_eligible':c['promotion_eligible'],**(c.get('metrics') or {})} for c in candidates]); selected=st.selectbox('Candidate manifest',[c['run_id'] for c in candidates]); st.json(next(c for c in candidates if c['run_id']==selected))
     else:st.info('No local candidate manifests found.')
     st.caption('Policy-period candidate metrics are not independent held-out results. No automatic promotion.')
-    st.markdown('[Open local MLflow UI](http://localhost:5000) (start MLflow separately).')
+    if os.getenv('FRAUD_DEMO_MODE') != '1':
+        st.markdown('[Open local MLflow UI](http://localhost:5000) (start MLflow separately).')
+    else:
+        st.caption('Experiment tracking is not included in the lightweight synthetic demo.')
 
 
 st.sidebar.title('Fraud Risk Intelligence'); st.sidebar.caption('PaySim · research-to-application demo')
+if os.getenv('FRAUD_DEMO_MODE') == '1':
+    st.warning('SYNTHETIC DEMO: generated transactions and a separate demonstration model. These metrics are not PaySim research results or real financial outcomes.')
+    st.sidebar.info('Isolated synthetic demo')
 page=st.sidebar.radio('Navigate',['Executive Overview','Transaction Explorer','Investigation Center','Model Explainability','Model Monitoring','Model Management'])
 st.sidebar.caption('API: '+api.base_url)
 if st.sidebar.button('Refresh snapshots'):

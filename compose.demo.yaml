@@ -1,0 +1,78 @@
+# Separate project, network, DB and artifacts; no research bind mounts.
+name: fraud-detection-demo
+x-backend: &backend
+  build:
+    context: .
+    target: backend
+  environment:
+    FRAUD_DATABASE_URL: postgresql://fraud:demo_local_only@db:5432/fraud_demo
+    FRAUD_PROJECT_ROOT: /demo/bundle
+    FRAUD_DEMO_MODE: '1'
+  init: true
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fraud
+      POSTGRES_PASSWORD: demo_local_only
+      POSTGRES_DB: fraud_demo
+    volumes:
+      - demo-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, fraud, -d, fraud_demo]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  seed:
+    <<: *backend
+    image: fraud-demo-seed:local
+    # Only this one-shot container is root to initialize its dedicated named volume.
+    user: '0:0'
+    command: [python, scripts/bootstrap_demo.py]
+    volumes:
+      - demo-artifacts:/demo
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+  api:
+    <<: *backend
+    image: fraud-demo-api:local
+    command: [python, -m, uvicorn, 'fraud_detection.api:app', --host, 0.0.0.0, --port, '8000', --no-access-log]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    volumes:
+      - demo-artifacts:/demo:ro
+    ports:
+      - '127.0.0.1:8001:8000'
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; [u.urlopen('http://127.0.0.1:8000'+p,timeout=3).close() for p in ('/ready','/database/ready','/monitoring/replay-synthetic-demo-v1/summary')]"]
+      interval: 10s
+      timeout: 12s
+      retries: 15
+      start_period: 30s
+  dashboard:
+    image: fraud-demo-dashboard:local
+    build:
+      context: .
+      target: dashboard
+    init: true
+    environment:
+      FRAUD_API_URL: http://api:8000
+      FRAUD_DEMO_MODE: '1'
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8502:8501'
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  demo-db:
+  demo-artifacts:
