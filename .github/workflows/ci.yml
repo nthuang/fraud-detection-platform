@@ -106,7 +106,7 @@ jobs:
         run: echo '::warning::Backend dependency audit reported vulnerabilities or failed. Inspect the audit output before release.'
       - name: Upload test and audit reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-ci-results
           path: ci-results/
@@ -150,7 +150,7 @@ jobs:
         run: echo '::warning::Dependency audit reported vulnerabilities or failed. Inspect the audit output before release.'
       - name: Upload audit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}-ci-results
           path: ci-results/
