@@ -1,5 +1,6 @@
 """Run with: python -m streamlit run dashboard/app.py"""
 import os
+import math
 from uuid import uuid4
 import pandas as pd
 import plotly.express as px
@@ -10,27 +11,71 @@ from client import APIClient, APIError, identifier
 st.set_page_config(page_title='Fraud Risk Intelligence',page_icon='🛡️',layout='wide')
 api=APIClient(os.getenv('FRAUD_API_URL','http://127.0.0.1:8000'))
 
+# Static styling only: preserve native keyboard navigation and responsive widgets.
+st.markdown("""<style>
+.block-container {max-width: 1500px; padding-top: 2rem; padding-bottom: 3rem;}
+[data-testid="stMetric"] {background: #172337; border: 1px solid #334155;
+    border-radius: 12px; padding: 1rem; height: 100%;}
+[data-testid="stMetricLabel"] {color: #cbd5e1;}
+[data-testid="stMetricValue"] {font-variant-numeric: tabular-nums;}
+h1, h2, h3 {letter-spacing: -.025em;}
+</style>""", unsafe_allow_html=True)
 
-def percent(v): return 'N/A' if v is None else f'{v:.2%}'
-def number(v): return 'N/A' if v is None else f'{v:,}'
-def decimal(v): return 'N/A' if v is None else f'{v:.4f}'
-def money(v): return 'N/A' if v is None else f'{v:,.2f}'
+
+def page_header(title, description):
+    st.caption('FRAUD RISK INTELLIGENCE / RESEARCH WORKSPACE')
+    st.header(title)
+    st.caption(description)
+
+
+def filtered_page(label, key, filters, maximum):
+    """Return to the first page when the result set changes."""
+    filter_key = key + '_filters'
+    if st.session_state.get(filter_key) != filters:
+        st.session_state[key] = 1
+        st.session_state[filter_key] = filters
+    return st.number_input(label, min_value=1, max_value=maximum, step=1, key=key)
+
+
+def unavailable(value):
+    return value is None or (isinstance(value, float) and not math.isfinite(value))
+
+
+def percent(v): return 'N/A' if unavailable(v) else f'{v:.2%}'
+def number(v): return 'N/A' if unavailable(v) else f'{v:,}'
+def decimal(v): return 'N/A' if unavailable(v) else f'{v:.4f}'
+def money(v): return 'N/A' if unavailable(v) else f'{v:,.2f}'
 def table(rows):
     frame = pd.DataFrame(rows).copy()
     # SHAP values are numeric, but original feature values may be strings,
     # numbers, or missing. Convert only this display column, not model inputs.
     if 'feature_value' in frame.columns:
         frame['feature_value'] = frame['feature_value'].astype('string').fillna('Missing')
-    st.dataframe(frame, width='stretch', hide_index=True)
+    if frame.empty:
+        st.info('No records match this view.')
+        return
+    formats = {}
+    for col in frame.columns:
+        if col in ('fraud_probability', 'raw_probability', 'precision', 'recall', 'fraud_value_captured'):
+            formats[col] = st.column_config.NumberColumn(col.replace('_', ' ').title(), format='percent')
+        elif col in ('amount', 'hypothetical_total_cost'):
+            formats[col] = st.column_config.NumberColumn(col.replace('_', ' ').title(), format='localized')
+    st.dataframe(frame, width='stretch', hide_index=True, column_config=formats)
 
 
 def plot(fig):
-    fig.update_layout(margin=dict(l=10,r=10,t=45,b=10),legend_title_text='')
+    fig.update_layout(margin=dict(l=10,r=10,t=55,b=10), legend_title_text='',
+                      font=dict(size=13), title=dict(font=dict(size=18)),
+                      colorway=['#38bdf8', '#fbbf24', '#a78bfa', '#34d399', '#fb7185'])
     st.plotly_chart(fig,width='stretch')
 
 
 def cards(items):
-    for col,(label,value) in zip(st.columns(len(items)),items): col.metric(label,value)
+    width = 2 if len(items) == 4 else 3
+    for start in range(0, len(items), width):
+        row = items[start:start+width]
+        for col, (label, value) in zip(st.columns(len(row)), row):
+            col.metric(label, value)
 
 
 def show_prediction(p):
@@ -64,7 +109,7 @@ def monitoring_summary(stream): return snapshot(f'/monitoring/{stream}/summary')
 
 
 def overview(stream):
-    st.header('Executive overview')
+    page_header('Executive overview', 'Detection quality, review workload and labeled transaction value for the selected replay.')
     summary=monitoring_summary(stream); m=summary['aggregate']
     st.caption(f"Held-out simulation hours {summary['start_step']}–{summary['end_step']} · Synthetic retrospective evaluation")
     cards([('Scored transactions',number(m['transactions'])),('Fraud cases',number(m['fraud_count'])),('Threshold alerts',number(m['alert_count'])),('Fraud value captured',percent(m['fraud_value_captured']))])
@@ -79,11 +124,11 @@ def overview(stream):
 
 
 def explorer(stream):
-    st.header('Transaction explorer')
+    page_header('Transaction explorer', 'Inspect persisted scores or submit an isolated raw transaction for scoring.')
     mode = st.radio('Transaction view', ['Stored transactions','Score raw demo transaction'], horizontal=True)
     if mode == 'Stored transactions':
         cols=st.columns(3); risk=cols[0].selectbox('Risk tier',['All','High Risk','Medium Risk','Low Risk']); kind=cols[1].selectbox('Type',['All','CASH_IN','CASH_OUT','DEBIT','PAYMENT','TRANSFER']); tx=cols[2].text_input('Exact transaction ID')
-        page=st.number_input('Page',min_value=1,max_value=200000,value=1,step=1)
+        page=filtered_page('Page', 'transaction_page', (stream, risk, kind, tx.strip()), 200000)
         params={'limit':50,'offset':(page-1)*50}
         if risk!='All':params['risk']=risk
         if kind!='All':params['kind']=kind
@@ -113,7 +158,7 @@ def explorer(stream):
 
 
 def investigations(stream):
-    st.header('Investigation center')
+    page_header('Investigation center', 'Prioritize review work and record revision-checked analyst decisions.')
     st.caption('Retrospective 24-hour capacity windows. Strategies are separate scenarios, not two live queues.')
     strategy=st.radio('Prioritization',['probability','expected_value'],horizontal=True,format_func=lambda x:x.replace('_',' ').title())
     prefix=f'/investigations/{stream}/{strategy}'; s=api.get(prefix+'/summary'); t=s['totals']; statuses=s['status_counts']
@@ -124,7 +169,7 @@ def investigations(stream):
             v=snapshot(f'/dashboard/{stream}/evaluation/{method}'); comparisons.append({'strategy':method,**v})
         frame=pd.DataFrame(comparisons); plot(px.bar(frame,x='strategy',y='fraud_value_captured',title='Retrospective fraud value captured').update_yaxes(tickformat='.0%'))
         table(frame[['strategy','selected','precision','recall','fraud_value_captured','hypothetical_total_cost']]); st.caption('Hypothetical costs only; not a new deployment-policy selection.')
-    status=st.selectbox('Case status',['All','open','in_review','closed']); page=st.number_input('Case page',min_value=1,max_value=10000,value=1,step=1)
+    status=st.selectbox('Case status',['All','open','in_review','closed']); page=filtered_page('Case page', 'case_page', (stream, strategy, status), 10000)
     params=dict(limit=50,offset=(page-1)*50)
     if status!='All':params['status']=status
     rows=api.get(prefix+'/cases',params=params)['cases']; table([{**{k:r[k] for k in ('transaction_id','window_start','priority_rank','priority_score','status','amount')},**r['prediction']} for r in rows])
@@ -149,7 +194,7 @@ def investigations(stream):
 
 
 def explain(stream):
-    st.header('Model explainability')
+    page_header('Model explainability', 'Understand the features behind a stored score with additive TreeSHAP explanations.')
     rows=snapshot(f'/dashboard/{stream}/transactions',params={'risk':'High Risk','limit':50})['transactions']
     ids=[r['transaction_id'] for r in rows]; default=st.selectbox('Sample high-risk transaction',ids or [''])
     tx=st.text_input('Or enter any stored transaction ID',value='') or default
@@ -160,13 +205,21 @@ def explain(stream):
 
 
 def monitoring(stream):
-    st.header('Model monitoring')
+    page_header('Model monitoring', 'Compare temporal performance and population drift against the frozen reference.')
     s=monitoring_summary(stream); w=snapshot(f'/monitoring/{stream}/windows'); drift=snapshot(f'/monitoring/{stream}/drift'); alerts=snapshot(f'/monitoring/{stream}/alerts'); m=s['aggregate']
     cards([('Alerts',number(s['alert_count'])),('Fixed windows',number(len(w['windows']))),('Rolling windows',number(len(w['rolling']))),('Brier score',decimal(m['brier_score']))])
-    d=pd.DataFrame(drift); plot(px.bar(d.sort_values('psi'),x='psi',y='feature',color='status',orientation='h',title='Aggregate population stability index').add_vline(x=.1,line_dash='dash').add_vline(x=.25,line_dash='dash'))
+    d=pd.DataFrame(drift)
+    if not d.empty:
+        plot(px.bar(d.sort_values('psi'), x='psi', y='feature', color='status',
+            color_discrete_map={'Stable':'#38bdf8', 'Warning':'#fbbf24',
+                                'Critical':'#fb7185', 'Insufficient data':'#94a3b8'},
+            orientation='h', title='Aggregate population stability index'))
+        st.caption('Status uses the stored reference limits. PSI indicates distribution change, not proof of model failure.')
+    else:
+        st.info('No drift measurements are available for this snapshot.')
     rows=[{'window':f"{x['start_step']}–{x['end_step']}",**v} for x in w['windows'] for v in x['drift'] if v['status']!='Insufficient data']
     if rows:
-        matrix=pd.DataFrame(rows).pivot(index='feature',columns='window',values='psi'); plot(px.imshow(matrix,aspect='auto',color_continuous_scale='YlOrRd',title='Fixed-window feature and prediction PSI'))
+        matrix=pd.DataFrame(rows).pivot(index='feature',columns='window',values='psi').reindex(columns=list(dict.fromkeys(r['window'] for r in rows))); plot(px.imshow(matrix,aspect='auto',color_continuous_scale='YlOrRd',title='Fixed-window feature and prediction PSI'))
     kind=st.radio('Temporal view',['windows','rolling'],horizontal=True); f=pd.DataFrame([{'end_step':x['end_step'],**x['metrics']} for x in w[kind]])
     if not f.empty:
         metric=st.selectbox('Metric',['average_precision','roc_auc','precision','recall','alert_rate','brier_score','fraud_rate']); plot(px.line(f,x='end_step',y=metric,markers=True,title='Temporal '+metric.replace('_',' '))); st.caption('Low-support windows should be interpreted cautiously. Undefined metrics remain missing.')
@@ -178,8 +231,10 @@ def monitoring(stream):
 
 
 def models():
-    st.header('Model management'); m=api.get('/model/info'); st.subheader(m['model_name']); cards([('Decision threshold',percent(m['decision_threshold'])),('High risk threshold',percent(m['high_risk_threshold'])),('Predictive features',number(len(m['feature_columns'])))])
-    st.json(m); st.subheader('Candidate experiments'); candidates=api.get('/dashboard/candidates')
+    page_header('Model management', 'Inspect the serving artifact and isolated candidate experiments.'); m=api.get('/model/info'); st.subheader(m['model_name']); cards([('Decision threshold',percent(m['decision_threshold'])),('High risk threshold',percent(m['high_risk_threshold'])),('Predictive features',number(len(m['feature_columns'])))])
+    with st.expander('Serving model contract and provenance'):
+        st.json(m)
+    st.subheader('Candidate experiments'); candidates=api.get('/dashboard/candidates')
     if candidates:
         table([{'run_id':c['run_id'],'status':c['status'],'promotion_eligible':c['promotion_eligible'],**(c.get('metrics') or {})} for c in candidates]); selected=st.selectbox('Candidate manifest',[c['run_id'] for c in candidates]); st.json(next(c for c in candidates if c['run_id']==selected))
     else:st.info('No local candidate manifests found.')
@@ -195,7 +250,7 @@ if os.getenv('FRAUD_DEMO_MODE') == '1':
     st.warning('SYNTHETIC DEMO: generated transactions and a separate demonstration model. These metrics are not PaySim research results or real financial outcomes.')
     st.sidebar.info('Isolated synthetic demo')
 page=st.sidebar.radio('Navigate',['Executive Overview','Transaction Explorer','Investigation Center','Model Explainability','Model Monitoring','Model Management'])
-st.sidebar.caption('API: '+api.base_url)
+st.sidebar.caption('Read-only snapshots refresh every 120 seconds. Case updates are fetched live.')
 if st.sidebar.button('Refresh snapshots'):
     cached_get.clear()
 try:
@@ -205,6 +260,8 @@ try:
         streams=snapshot('/dashboard/streams')
         if not streams:st.warning('No completed replay streams. Run the replay worker first.');st.stop()
         ids=[s['stream_id'] for s in streams]; stream=identifier(st.sidebar.selectbox('Completed stream',ids,index=ids.index('replay-test-v1') if 'replay-test-v1' in ids else 0))
-        {'Executive Overview':overview,'Transaction Explorer':explorer,'Investigation Center':investigations,'Model Explainability':explain,'Model Monitoring':monitoring}[page](stream)
+        st.caption('Selected replay: ' + stream)
+        with st.spinner('Loading research view…'):
+            {'Executive Overview':overview,'Transaction Explorer':explorer,'Investigation Center':investigations,'Model Explainability':explain,'Model Monitoring':monitoring}[page](stream)
 except APIError as exc:
     st.error(str(exc)); st.info('Check the API terminal, database connection, and required replay/monitoring snapshots. Refresh after fixing the issue.')

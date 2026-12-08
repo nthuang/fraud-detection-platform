@@ -40,6 +40,22 @@ def load_reference(root):
 def validate_reference(ref):
     if ref['schema_version'] != 1 or list(ref['feature_columns']) != list(FEATURE_COLUMNS):
         raise ValueError('Unsupported monitoring reference schema')
+    # Reject malformed configuration before range(), PSI or JSON serialization.
+    integer_limits = ('window_hours', 'rolling_stride_hours',
+                      'minimum_window_rows', 'minimum_window_fraud')
+    period = ref['reference_period']
+    if any(type(ref[k]) is not int or ref[k] < 1 for k in integer_limits):
+        raise ValueError('Monitoring window and support limits must be positive integers')
+    if any(type(period[k]) is not int for k in ('start_step', 'end_step', 'transactions')) or not (
+        1 <= period['start_step'] <= period['end_step'] <= 32767 and period['transactions'] > 0
+    ):
+        raise ValueError('Invalid reference period')
+    numeric_limits = ('decision_threshold', 'high_risk_threshold', 'maximum_alert_rate',
+                      'high_risk_alert_rate', 'psi_warning', 'psi_critical',
+                      'psi_pseudocount', 'missing_rate_warning')
+    if any(isinstance(ref[k], bool) or not isinstance(ref[k], (int, float))
+           or not math.isfinite(ref[k]) for k in numeric_limits):
+        raise ValueError('Monitoring limits must be finite numbers')
     if set(ref['reference_profiles']) != set(MONITORS) or ref['window_hours'] < 1 or ref['rolling_stride_hours'] < 1:
         raise ValueError('Invalid monitoring reference')
     if not 0 <= ref['decision_threshold'] <= ref['high_risk_threshold'] <= 1 or not 0 < ref['maximum_alert_rate'] <= 1 or not 0 <= ref['high_risk_alert_rate'] <= 1:
@@ -47,7 +63,7 @@ def validate_reference(ref):
     if not 0 < ref['psi_warning'] <= ref['psi_critical'] or ref['psi_pseudocount'] <= 0 or ref['minimum_window_rows'] < 1 or ref['minimum_window_fraud'] < 1 or not 0 <= ref['missing_rate_warning'] <= 1:
         raise ValueError('Invalid monitoring limits')
     edges = ref['calibration_bin_edges']
-    if len(edges)<2 or edges[0]!=0 or edges[-1]!=1 or any(a>=b for a,b in zip(edges,edges[1:])):
+    if len(edges)<2 or any(isinstance(e, bool) or not isinstance(e, (int, float)) or not math.isfinite(e) for e in edges) or edges[0]!=0 or edges[-1]!=1 or any(a>=b for a,b in zip(edges,edges[1:])):
         raise ValueError('Invalid calibration bins')
     n=ref['reference_period']['transactions']
     if n<=0: raise ValueError('Empty reference')

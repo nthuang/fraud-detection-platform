@@ -113,3 +113,26 @@ def test_monitoring_postgres(tmp_path,raw,predictor,ref):
         with psycopg.connect(dsn) as conn:
             for table in ('monitoring_runs','replay_outcomes','replay_checkpoints','transactions','recipient_hour','streams'):
                 conn.execute(f'DELETE FROM fraud_platform.{table} WHERE stream_id=%s',(stream,))
+
+
+@pytest.mark.parametrize('field,value', [
+    ('psi_pseudocount', float('nan')), ('psi_pseudocount', float('inf')),
+    ('psi_critical', float('inf')), ('window_hours', 1.5),
+    ('rolling_stride_hours', True), ('minimum_window_rows', 2.5),
+    ('calibration_bin_edges', [0, float('nan'), 1]),
+    ('reference_period', dict(start_step=14, end_step=1, transactions=4)),
+])
+def test_invalid_reference_configuration_fails_before_reporting(ref, frame, field, value):
+    ref[field] = value
+    with pytest.raises(ValueError):
+        build_report(frame, ref, 15, 20)
+
+
+def test_zero_fraud_window_is_json_safe(ref, frame):
+    import json
+    report = build_report(frame.assign(is_fraud=0), ref, 15, 65)
+    assert report['aggregate']['recall'] is None
+    assert report['aggregate']['fraud_value_captured'] is None
+    assert report['aggregate']['roc_auc'] is None
+    assert report['windows'][-1]['metrics']['transactions'] == 0
+    json.dumps(report, allow_nan=False)

@@ -99,7 +99,21 @@ def test_postgres_investigations():
         assert [r['transaction_id'] for r in rows]==['b','d']
         assert repo.evaluate(stream,'expected_value')['fraud_value_captured']==1
         assert repo.case(stream,'expected_value','b')['status']=='open'
-        assert repo.update(stream,'expected_value','b',expected_revision=0,new_status='in_review',disposition=None,actor='demo',note='review')['revision']==1
+        # Two analysts starting the same revision must create exactly one event.
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        barrier = Barrier(2)
+        def start_review(actor):
+            barrier.wait(timeout=10)
+            try:
+                return repo.update(stream,'expected_value','b',expected_revision=0,
+                    new_status='in_review',disposition=None,actor=actor,note='review')['revision']
+            except Conflict:
+                return 'conflict'
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(start_review, ['analyst-a', 'analyst-b']))
+        assert outcomes.count(1) == 1 and outcomes.count('conflict') == 1
+        assert len(repo.events(stream,'expected_value','b')) == 1
         with pytest.raises(Conflict): repo.update(stream,'expected_value','b',expected_revision=0,new_status='in_review',disposition=None,actor='demo',note='stale')
         repo.update(stream,'expected_value','b',expected_revision=1,new_status='closed',disposition='cleared',actor='demo',note='finished')
         assert len(repo.events(stream,'expected_value','b'))==2
