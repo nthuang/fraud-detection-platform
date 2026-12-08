@@ -236,12 +236,16 @@ Use Swagger for complete request schemas, validation rules, and additional endpo
 
 ## Testing and continuous integration
 
-The research stack passed 119 unit and eight integration tests inside Docker before demo support was added. The demo stack subsequently passed 123 unit tests and its new end-to-end PostgreSQL test, including reseeding and preservation of analyst changes. The combined suite contains 132 tests, of which two require original research artifacts. The updated CI is designed to run the other 130; the badge links to actual workflow status.
+The final review ran **132 backend unit tests and all nine integration tests successfully**, including the two tests requiring original research artifacts. The separate Streamlit suite passed **five tests** covering all six pages and key interactions. Read-only live checks passed against the research and synthetic APIs and all six dashboard pages. CI selects the 139 backend tests that do not require original research artifacts, plus the five Streamlit tests; the badge links to actual workflow status. See the [final review](docs/FINAL_REVIEW.md) for evidence and verification limits.
 
 ```bash
 docker compose -f compose.demo.yaml exec api python -m pytest -m 'not integration' -q -p no:cacheprovider
 docker compose -f compose.demo.yaml exec api python -m pytest tests/test_demo.py -m integration -q -rs -p no:cacheprovider
 docker compose -f compose.demo.yaml exec api python scripts/check_dashboard_api.py --stream replay-synthetic-demo-v1
+
+docker compose -f compose.demo.yaml exec dashboard python -m unittest discover -s dashboard/tests -v
+
+docker compose -f compose.demo.yaml exec dashboard python dashboard/check_live.py
 ```
 
 For the full research stack, run `docker compose exec api python -m pytest -q -p no:cacheprovider` after building with current code and providing research artifacts. Use `scripts/verify_replay.py` and `scripts/verify_monitoring.py` for original PaySim parity checks, not the demo.

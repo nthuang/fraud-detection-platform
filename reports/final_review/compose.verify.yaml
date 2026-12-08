@@ -1,0 +1,14 @@
+# Isolated verification overlay; run from repository root with:
+# docker compose -p fraud-review-resume -f compose.demo.yaml -f reports/final_review/compose.verify.yaml up -d --no-build
+# Uses locally built review images; leaves all original project volumes untouched.
+services:
+  seed:
+    image: fraud-final-review-api:local
+  api:
+    image: fraud-final-review-api:local
+    ports: !override
+      - '127.0.0.1:28001:8000'
+  dashboard:
+    image: fraud-final-review-dashboard:local
+    ports: !override
+      - '127.0.0.1:28502:8501'
