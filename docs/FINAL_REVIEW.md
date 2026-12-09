@@ -1,10 +1,12 @@
 # Final engineering review
 
-Review dates: December 7–8, 2026 (America/Los_Angeles). Status: resumed verification in progress; see checkpoints below.
+Review dates: December 7–8, 2026 (America/Los_Angeles). Status: **complete — accepted for a local/private portfolio demonstration**, subject to the limitations below.
 
 ## Executive assessment
 
-This is a substantial local ML engineering portfolio, with real research-to-serving integration rather than a prediction-only demo. Preserve the frozen model, notebooks, research database and benchmark evidence. No critical defect requiring retraining or replacement has been established. Public deployment remains out of scope.
+The platform is ready for a local/private portfolio demonstration. Verification passed 132 backend unit tests, all nine integration tests, five Streamlit tests, live checks of all six dashboard pages, and research/synthetic API checks. Fresh isolated demo initialization succeeded, and GitHub Actions passed for reviewed commit `5396e41530bab3862dfd9c4445cf310d083436e3`. No failing test or regression remains established by this review.
+
+Monitoring validation, pagination, dashboard presentation, concurrency coverage, CI and documentation improvements are committed. This closeout adds documentation and verification evidence only; it does not change application behavior. Research artifacts, historical results, benchmarks, existing records and Docker volumes were preserved. The validation-period reuse, synthetic-data limits and unauthenticated local deployment boundary remain material disclosures. Public deployment is not accepted by this review.
 
 ## Initial audit and prioritized findings
 
@@ -31,7 +33,7 @@ Inspected repository structure, all nine notebook sources (data access, fit/sele
 - Historical benchmarks show strong targeted pagination gains but also regressions in other scenarios. Do not generalize a selected best result into systemwide speedup or a production SLA. No backend performance changes planned.
 - Non-root service images, read-only research artifact mounts, separate demo volumes and loopback published ports are appropriate for a local demo. The seed service alone runs as root to initialize its own volume.
 - Existing tests already cover missing artifacts, unavailable DB, malformed requests, duplicate scoring, concurrent duplicate delivery, replay resumption/rollback, chronological leakage, SHAP additivity, candidate isolation and demo persistence. Extend gaps rather than duplicate these tests.
-- No saved pip-audit reports were found in the repository; CI audits are advisory. Current vulnerability status is not established by static inspection. Do not blindly upgrade libraries that deserialize historical artifacts.
+- At the initial audit, no saved pip-audit reports were found; CI audits are advisory. Checkpoint 4 records the subsequently executed audits. Do not blindly upgrade libraries that deserialize historical artifacts.
 
 ## Verification and implementation
 
@@ -41,7 +43,7 @@ Inspected repository structure, all nine notebook sources (data access, fit/sele
 - Confirmed committed monitoring finite-number/window validation and regression cases; dashboard shared presentation, chronological heatmap, empty states and pagination resets; six-page Streamlit AppTest coverage and read-only live check; competing-analyst revision test; dashboard CI execution and expanded README disclosures.
 - Reviewed existing test cleanup: PostgreSQL tests create unique test streams and delete only those streams. Verification will use an isolated review database, with research artifacts mounted read-only for the two historical artifact tests.
 - Existing research, demo and prior-review Docker stacks are present. Preserve all existing volumes and records. Docker requires elevated daemon access in this session; access succeeded. Host `.venv` is Linux-format, so Windows host execution is unsuitable; use Linux containers as CI does.
-- Pending: executed suite results, live checks, dependency audits, Compose/CI compatibility and final documentation assessment.
+- Remaining at this checkpoint: executed suite results, live checks, dependency audits, Compose/CI compatibility and final documentation assessment; resolved in subsequent checkpoints.
 
 ### Checkpoint 2 — backend unit verification
 
@@ -66,3 +68,65 @@ Inspected repository structure, all nine notebook sources (data access, fit/sele
 - README test counts corrected to **141 backend / 5 Streamlit**; CI selection is **139 backend / 5 Streamlit**, excluding only two research artifact tests. Added commands for dashboard tests and live smoke.
 - All 12 local README links resolve after the documentation update. Both embedded research figures are tracked (`shap_global_importance.png`, `temporal_psi_heatmap.png`). There are no dashboard screenshot references or committed dashboard screenshots; the research plots are labeled as research plots. Screenshots remain an optional portfolio presentation improvement, not a missing runtime dependency.
 - GitHub Actions references verified against upstream action manifests: [checkout v6](https://raw.githubusercontent.com/actions/checkout/v6/action.yml), [setup-python v6](https://raw.githubusercontent.com/actions/setup-python/v6/action.yml), [upload-artifact v7](https://raw.githubusercontent.com/actions/upload-artifact/v7/action.yml) use Node 24. Workflow targets GitHub-hosted `ubuntu-latest` with Python 3.13/PostgreSQL 16; Linux host networking matches its service container setup. Read-only workflow permissions, disabled credential persistence, explicit synthetic exclusions, JUnit skip rejection and advisory audit warnings are consistent. Actual hosted workflow execution was not triggered.
+
+### Checkpoint 5 — final closeout
+
+**Commit accounting.** The working tree was clean at closeout start. `ac70de3` contains the reproducible synthetic demo; `467234a` contains monitoring finite-value/window validation and regression tests, shared dashboard presentation and empty states, chronological drift heatmap, filter pagination resets, Streamlit/live checks, competing-analyst concurrency coverage, CI and README improvements. `5396e41` commits Checkpoints 1–4, corrected README counts, JUnit evidence, dependency inventories/audits and the isolated Compose verification overlay. Only final closeout documentation and evidence remain uncommitted; no commit or push was performed by this closeout.
+
+**Hosted CI.** The public GitHub API reported [CI run 48190846039](https://github.com/nthuang/fraud-detection-platform/actions/runs/48190846039) **completed / success** for exact HEAD `5396e41530bab3862dfd9c4445cf310d083436e3`, finishing December 8, 2026 at 15:54:58 PST. All four jobs passed: Python quality checks, backend build/tests, dashboard image build and tracking image build. The saved [job/step evidence](../reports/final_review/ci-jobs.json) contains no failed step, including advisory audits. The tracking job confirms image build, dependency compatibility and `mlflow --version`; a separate local tracking rebuild is unnecessary. This is the committed revision's result, not a claim that these uncommitted documentation additions ran in hosted CI.
+
+**Fresh-resource synthetic startup.** The prior review had already initialized project `fraud-review-resume` with newly created network and dedicated `fraud-review-resume_demo-db` / `fraud-review-resume_demo-artifacts` volumes using the [verification overlay](../reports/final_review/compose.verify.yaml). Closeout confirmed seed **exit 0**, database/API/dashboard **healthy**, and seed output `DEMO READY: 5760 scored synthetic rows; 3 windows; 17 alerts.` The real HTTP smoke then passed against that fresh API: both strategies selected 576 cases, transaction/detail/explanation parity passed and candidates returned an empty list as expected. See [saved closeout evidence](../reports/final_review/closeout.json).
+
+The backend/dashboard images were built from the repository's allowlisted Docker context, which excludes host research data, models and local secrets. Inspection confirmed only the new named volumes were mounted; API artifacts were read-only and the dashboard had no volume mounts. This verifies the fresh-clone runtime path without cloning the repository again or initializing another model bundle. It does not claim an independent cache-free image build or a second literal network clone. Original research/demo volumes and records were not modified. Review services are stopped after verification, with their volumes retained.
+
+**Repository hygiene and documentation.** Saved JUnit reports were parsed again by `scripts/check_ci_results.py`: 132 and nine successful cases, no skips/failures/errors. No comprehensive suites were repeated. No unexpected untracked files existed at closeout start. The nine previously saved evidence files total about 27 KB and are intentional; the Compose overlay is a reproducible local verification aid. Tracked temporary/log/backup/private-key filename checks found none; `.env.example` is the intentional configuration template, and the local `.env` is ignored. A scoped credential-pattern check of review evidence, changed documentation, workflow and Compose/configuration examples found no token/private-key matches. This is not a full Git-history secret audit. README claims remain consistent with measured results; local README/review links are checked before delivery. No dashboard screenshot is claimed or referenced.
+
+## Verified results and remaining limitations
+
+| Check | Result / evidence |
+| --- | --- |
+| Backend unit suite | 132 passed; saved `unit.xml`, no skips/failures/errors |
+| Complete backend integration suite | 9 passed, including two original artifact tests; saved `integration.xml` |
+| Streamlit suite | 5 passed; six-page rendering and key interactions, Checkpoints 3–4 |
+| Live UI and HTTP checks | All six pages passed; research 123,580 rows and synthetic 5,760 rows verified |
+| Python dependency audits | Zero known vulnerabilities in saved backend/dashboard/tracking inventories; 38/38/90 packages |
+| Ruff / compilation / Compose | Passed, Checkpoints 2 and 4; exact committed revision also passed hosted quality checks |
+| Fresh isolated demo | Seed exit 0; all serving services healthy; real HTTP smoke passed |
+| GitHub Actions | Exact reviewed HEAD passed all four jobs; tracking and dashboard image checks included |
+
+- Original validation-period reuse and full-data EDA limit claims of an independent blind experiment. Future methodological improvement requires fresh temporal partitions; historical results remain intact.
+- Research and demo data are synthetic. Fraud amount flagged, hypothetical costs and measured benchmark gains do not establish realized savings, generalization to financial institutions or a production SLA.
+- Authentication, authorization, trusted analyst identity, HTTPS and operational hardening remain outside the local/private deployment boundary. Serialized models must come from trusted sources.
+- Audit results are dated Python-package advisory checks, not an OS/container vulnerability audit or a guarantee against unknown vulnerabilities. Image base tags/action major tags and external advisory databases can change.
+- Notebook execution/retraining, new performance benchmarks, browser pixel/accessibility checks, public deployment and a cache-free build were not performed. Dashboard screenshots are optional presentation work.
+- Monitoring remains retrospective and label-dependent; no automatic retraining/promotion is claimed. Upstream deprecation warnings remain non-blocking.
+
+## Final acceptance checklist
+
+- [x] Prior improvements mapped to commits; final documentation/evidence changes accounted for.
+- [x] Saved evidence confirms complete backend and Streamlit suites, plus live checks.
+- [x] Exact reviewed commit passed hosted CI, including tracking image checks.
+- [x] Fresh isolated synthetic initialization and service health confirmed without research mounts.
+- [x] No actual test failure or regression requires a code change.
+- [x] README results and documentation links match available evidence.
+- [x] Scoped artifact/credential hygiene checked; intentional evidence retained.
+- [x] Existing research, models, benchmarks, records and volumes preserved; no research retraining.
+- [x] Limitations and local/private deployment acceptance explicitly recorded.
+- [x] No automatic commit, push or public deployment.
+
+**Acceptance:** final engineering review complete for the stated local/private portfolio scope. No mandatory manual verification remains for that scope. If documentation is later committed, a new hosted CI run is a new result and should be checked separately.
+
+Optional read-only CI confirmation (requires GitHub CLI):
+
+```bash
+gh run view 48190846039 --repo nthuang/fraud-detection-platform
+```
+
+To reopen the already initialized isolated review stack using retained images/volumes (run from repository root; no research resources targeted):
+
+```bash
+docker compose -p fraud-review-resume -f compose.demo.yaml -f reports/final_review/compose.verify.yaml up -d --no-build
+docker compose -p fraud-review-resume -f compose.demo.yaml -f reports/final_review/compose.verify.yaml ps -a
+docker compose -p fraud-review-resume -f compose.demo.yaml -f reports/final_review/compose.verify.yaml exec api python scripts/check_dashboard_api.py --stream replay-synthetic-demo-v1
+docker compose -p fraud-review-resume -f compose.demo.yaml -f reports/final_review/compose.verify.yaml stop
+```

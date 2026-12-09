@@ -1,0 +1,295 @@
+﻿[
+    {
+        "name":  "Backend build and tests",
+        "status":  "completed",
+        "conclusion":  "success",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Initialize containers",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run actions/setup-python@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Build backend image",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Prepare report directory",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Verify installed dependency compatibility",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Apply database migrations",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run unit tests",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run synthetic integration tests",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Collect JUnit reports",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Reject silently skipped tests",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Audit backend Python packages (advisory)",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Surface audit failure",
+                          "status":  "completed",
+                          "conclusion":  "skipped"
+                      },
+                      {
+                          "name":  "Upload test and audit reports",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Post Run actions/setup-python@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Stop containers",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      }
+                  ]
+    },
+    {
+        "name":  "tracking image build",
+        "status":  "completed",
+        "conclusion":  "success",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run actions/setup-python@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Build image",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Verify installed dependency compatibility",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Smoke check installed application",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Audit Python packages (advisory)",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Surface audit failure",
+                          "status":  "completed",
+                          "conclusion":  "skipped"
+                      },
+                      {
+                          "name":  "Upload audit report",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Post Run actions/setup-python@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      }
+                  ]
+    },
+    {
+        "name":  "dashboard image build",
+        "status":  "completed",
+        "conclusion":  "success",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run actions/setup-python@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Build image",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Verify installed dependency compatibility",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Smoke check installed application",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Audit Python packages (advisory)",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Surface audit failure",
+                          "status":  "completed",
+                          "conclusion":  "skipped"
+                      },
+                      {
+                          "name":  "Upload audit report",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Post Run actions/setup-python@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      }
+                  ]
+    },
+    {
+        "name":  "Python quality checks",
+        "status":  "completed",
+        "conclusion":  "success",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Run actions/setup-python@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Install Ruff",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Check syntax and undefined names",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Compile application source",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Validate Compose configuration",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Post Run actions/setup-python@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v6",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success"
+                      }
+                  ]
+    }
+]

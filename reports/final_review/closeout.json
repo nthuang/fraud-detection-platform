@@ -1,0 +1,32 @@
+{
+  "reviewed_commit": "5396e41530bab3862dfd9c4445cf310d083436e3",
+  "verification_date_local": "2026-12-08",
+  "timezone": "America/Los_Angeles",
+  "ci": {
+    "run_id": 48190846039,
+    "url": "https://github.com/nthuang/fraud-detection-platform/actions/runs/48190846039",
+    "status": "completed",
+    "conclusion": "success",
+    "updated_at_utc": "2026-12-08T23:54:58Z",
+    "jobs": "ci-jobs.json"
+  },
+  "demo": {
+    "project": "fraud-review-resume",
+    "seed_exit_code": 0,
+    "service_health_before_stop": {"db": "healthy", "api": "healthy", "dashboard": "healthy"},
+    "seed_output": "DEMO READY: 5760 scored synthetic rows; 3 windows; 17 alerts.",
+    "database_volume": "fraud-review-resume_demo-db",
+    "artifact_volume": "fraud-review-resume_demo-artifacts",
+    "research_bind_mounts": false,
+    "api_artifact_mount_read_only": true,
+    "http_smoke_command": "docker exec fraud-review-resume-api-1 python scripts/check_dashboard_api.py --stream replay-synthetic-demo-v1",
+    "http_smoke_exit_code": 0,
+    "transactions": 5760,
+    "selected_per_strategy": 576,
+    "probability_fraud_value_captured": 0.7527248549119784,
+    "expected_value_fraud_value_captured": 0.7690458059986243,
+    "candidate_count": 0,
+    "literal_network_clone_repeated": false
+  },
+  "evidence_scope": "Observed closeout results; full test-suite evidence is retained separately in unit.xml and integration.xml. No test suites or research training were repeated during closeout."
+}
